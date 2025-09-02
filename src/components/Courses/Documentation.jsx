@@ -17,7 +17,7 @@ import { useAuth } from "../../context/AuthContext"
 
 // Constants for API
 const API_BASE = "https://codex-test-server.onrender.com/api/documentation"
-const MODULE_ID = "M1"
+const MODULE_ID = "P1"
 
 /**
  * Documentation Component - Main learning interface
@@ -457,6 +457,7 @@ const Documentation = () => {
           </div>
         </div>
       </div>
+      
     </div>
   )
 }

@@ -116,7 +116,7 @@ export default function CompanyGrid() {
       if (!isSubscribed) {
       const demoCompany = {
         _id: '789',
-        name: 'Sobiya Tech',
+        name: 'Winjit Technologies',
         company_logo: null,
       };
       fetchedCompanies = [demoCompany, ...fetchedCompanies];

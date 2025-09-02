@@ -12,6 +12,22 @@ export const AuthProvider = ({ children }) => {
     return localStorage.getItem('mongodbId') || null;
   });
   const [paymentStatus, setPaymentStatus]=useState(null);
+  const fetchPaymentStatus = async () => {
+    if (mongodbId) {
+      try {
+        localStorage.setItem('mongodbId', mongodbId);
+        const res = await axios.get(`${BASE_URL}/api/payments/user/${mongodbId}`);
+        console.log("Payment status response", res.data.paymentStatus);
+        setPaymentStatus(res.data.paymentStatus); 
+      } catch (err) {
+        console.error("Error fetching payment status", err);
+      }
+    } else {
+      localStorage.removeItem('mongodbId');
+      setPaymentStatus(null);
+      setIsSubscribedUser && setIsSubscribedUser(false);
+    }
+  };
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser || null);
@@ -21,29 +37,10 @@ export const AuthProvider = ({ children }) => {
 
   }, []);
    useEffect(() => {
-    const fetchPaymentStatus = async () => {
-      if (mongodbId) {
-        try {
-          localStorage.setItem('mongodbId', mongodbId);
-          const res = await axios.get(`${BASE_URL}/api/payments/user/${mongodbId}`);
-          console.log("Payment status response", res.data.paymentStatus);
-
-          setPaymentStatus(res.data.paymentStatus); 
-          
-        } catch (err) {
-          console.error("Error fetching payment status", err);
-        }
-      } else {
-        localStorage.removeItem('mongodbId');
-        setPaymentStatus(null);
-        setIsSubscribedUser(false);
-      }
-    };
-
     fetchPaymentStatus();
   }, [mongodbId]);
   return (
-    <AuthContext.Provider value={{ user, loading, mongodbId, setMongodbId }}>
+    <AuthContext.Provider value={{ user, loading, mongodbId, setMongodbId, paymentStatus, refreshPaymentStatus: fetchPaymentStatus }}>
       {children}
     </AuthContext.Provider>
   );

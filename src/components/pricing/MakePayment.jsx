@@ -3,6 +3,7 @@ import { ArrowLeft, Upload, CheckCircle, QrCode, Smartphone, CreditCard, User, I
 import qrImage from '../../assets/payment.png';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { BASE_URL } from '../../config';
 const AuroraBackground = ({ className }) => (
     <div className={`${className} bg-gradient-to-br from-purple-600/30 via-blue-500/20 to-purple-800/30 animate-pulse`} />
 );
@@ -76,7 +77,7 @@ const SuccessModal = ({ isOpen, onClose }) => {
 };
 
 const MakePayment = () => {
-    const {user, mongodbId} = useAuth();
+    const {user, mongodbId, paymentStatus, refreshPaymentStatus} = useAuth();
     const [uploadedImage, setUploadedImage] = useState(null);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -120,20 +121,33 @@ const MakePayment = () => {
         window.history.back();
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         if (uploadedImage && imageUrl) {
             const paymentData = {
                 user_id: mongodbId,
                 firstName: user.displayName.split(' ')[0],
                 lastName: user.displayName.split(' ')[1] || '',
-                email: user.email,
+                amount: 499,
                 screenshotUrl: imageUrl 
             };
-            console.log("Payment Data to submit:", paymentData);
-            
-            // Mark as submitted and show success modal
-            setIsSubmitted(true);
-            setShowSuccessModal(true);
+            try {
+                const res = await fetch(`${BASE_URL}/api/payments`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(paymentData),
+                });
+                if (!res.ok) throw new Error('Failed to submit payment');
+                // Refresh payment status from backend
+                await refreshPaymentStatus();
+                // Mark as submitted and show success modal
+                setIsSubmitted(true);
+                setShowSuccessModal(true);
+            } catch (err) {
+                alert('Error submitting payment. Please try again.');
+                console.error('Payment API error:', err);
+            }
         } else {
             alert('Please upload payment screenshot first.');
         }
@@ -149,6 +163,36 @@ const MakePayment = () => {
         setIsSubmitted(false);
         navigate('/pricing')
     };
+
+    // Debug: Log paymentStatus whenever it changes
+    React.useEffect(() => {
+        console.log('Current paymentStatus:', paymentStatus);
+    }, [paymentStatus]);
+
+    if (paymentStatus === 'NOT_PROCESSED') {
+        return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+                <div className="bg-gray-900 border border-gray-700 rounded-2xl p-10 max-w-lg w-full mx-4 shadow-2xl text-center flex flex-col items-center">
+                    <Clock className="w-16 h-16 text-yellow-400 mx-auto mb-6 animate-pulse" />
+                    <h2 className="text-3xl font-bold mb-4 text-white">Payment Under Review</h2>
+                    <p className="text-gray-300 text-lg mb-2">Thank you for submitting your payment screenshot.</p>
+                    <p className="text-gray-400 text-base mb-6">Our team is reviewing your payment. You will receive an email once your plan is activated.</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (paymentStatus && paymentStatus !== 'NOT_PROCESSED') {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-screen bg-gray-950 text-white">
+                <div className="bg-gray-900 border border-gray-700 rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl text-center">
+                    <CheckCircle className="w-16 h-16 text-blue-400 mx-auto mb-4 animate-pulse" />
+                    <h2 className="text-2xl font-bold mb-2">Your payment is being verified</h2>
+                    <p className="text-gray-300 mb-4">We will get back to you soon. Please check your email for updates regarding your plan activation.</p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="relative h-fit text-white overflow-hidden min-h-screen">

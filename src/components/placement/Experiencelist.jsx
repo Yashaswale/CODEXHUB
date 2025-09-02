@@ -55,7 +55,7 @@ export default function CompanyExperiences() {
             "name": "Sobiya Shaikh",
             "year": "2026",
             "dept": "COMPUTER",
-            "companyName": "Sobiya Tech",
+            "companyName": "Winjit Technologies",
             "role": "CEO",
             "isInternshipOrTrainingProvided": true,
             "internshipPeriodInMonths": "6",
